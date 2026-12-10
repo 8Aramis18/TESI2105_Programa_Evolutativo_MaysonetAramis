@@ -1,3 +1,9 @@
+# ==============================================================================
+# TESI 2105 - Programación Orientada a Objetos
+# Sistema de Gestión de Inventario de Prendas - Versión 4.0
+# Incorpora: Arreglos (Listas), Recorridos y Operaciones de Cadenas
+# ==============================================================================
+
 # 1. CONSTANTES
 PRECIO_UNITARIO = 25.0
 COSTO_UNITARIO = 10.0
@@ -5,19 +11,22 @@ COSTO_UNITARIO = 10.0
 
 # 2. FUNCIONES DE LÓGICA Y CÁLCULOS
 def calcular_precio_ajustado(talla, precio_base):
-    """Calcula el precio unitario según la talla aplicada."""
-    if talla == "XL":
-        print("-> Se aplicó un recargo del 10% por talla especial (XL).")
+    """Calcula el precio unitario aplicando ajustes según la talla."""
+    # Normalización del string de entrada
+    talla_clean = talla.strip().upper()
+    
+    if talla_clean == "XL":
+        print("  -> [Aviso] Se aplicó un recargo del 10% por talla especial (XL).")
         return precio_base * 1.10
-    elif talla == "S":
-        print("-> Se aplicó un descuento del 5% para talla S.")
+    elif talla_clean == "S":
+        print("  -> [Aviso] Se aplicó un descuento del 5% para talla S.")
         return precio_base * 0.95
     else:
         return precio_base
 
 
 def calcular_metricas_prenda(cantidad, precio_unitario, costo_unitario):
-    """Realiza los cálculos financieros para una prenda."""
+    """Realiza los cálculos financieros para un lote de prendas."""
     total_venta = cantidad * precio_unitario
     costo_total = cantidad * costo_unitario
     ganancia_neta = total_venta - costo_total
@@ -25,7 +34,7 @@ def calcular_metricas_prenda(cantidad, precio_unitario, costo_unitario):
 
 
 def obtener_evaluacion_rentabilidad(ganancia_neta):
-    """Devuelve el estado de rentabilidad según la ganancia."""
+    """Devuelve el estado de rentabilidad según la ganancia obtenida."""
     if ganancia_neta > 50:
         return "Estado: Producto de alta rentabilidad."
     elif ganancia_neta > 0:
@@ -34,40 +43,68 @@ def obtener_evaluacion_rentabilidad(ganancia_neta):
         return "Estado: Alerta, no genera margen significativo."
 
 
-# 3. FUNCIONES DE SALIDA (MOSTRAR DATOS)
-def mostrar_resumen_prenda(nombre, talla, cantidad, precio, venta, costo, ganancia):
-    """Muestra el desglose individual de la prenda registrada."""
-    print("\n--- RESUMEN DE LA PRENDA ---")
-    print("Producto:", nombre, f"(Talla: {talla})")
-    print("Cantidad registrada:", cantidad, "unidades")
-    print("Precio unitario aplicado: $", round(precio, 2))
-    print("Total en ventas esperadas: $", round(venta, 2))
-    print("Costo total de adquisición: $", round(costo, 2))
-    print("Ganancia estimada: $", round(ganancia, 2))
-    print(obtener_evaluacion_rentabilidad(ganancia))
+# 3. FUNCIONES DE SALIDA Y PROCESAMIENTO DE COLECCIONES
+def mostrar_resumen_prenda(prenda):
+    """Muestra el desglose individual de una prenda registrada."""
+    print(f"\n--- RESUMEN DE LA PRENDA: {prenda['nombre'].upper()} ---")
+    print(f"Producto: {prenda['nombre']} (Talla: {prenda['talla']})")
+    print(f"Longitud del nombre: {len(prenda['nombre'])} caracteres")
+    print(f"Cantidad registrada: {prenda['cantidad']} unidades")
+    print(f"Precio unitario aplicado: ${round(prenda['precio_ajustado'], 2)}")
+    print(f"Total en ventas esperadas: ${round(prenda['total_venta'], 2)}")
+    print(f"Costo total de adquisición: ${round(prenda['costo_total'], 2)}")
+    print(f"Ganancia estimada: ${round(prenda['ganancia_neta'], 2)}")
+    print(obtener_evaluacion_rentabilidad(prenda['ganancia_neta']))
 
 
-def mostrar_resumen_general(total_ventas, total_ganancias):
-    """Muestra el reporte global al finalizar el programa."""
-    print("\n====================================")
-    print("   RESUMEN GENERAL DEL INVENTARIO   ")
-    print("====================================")
-    print("Total global en ventas: $", round(total_ventas, 2))
-    print("Total global estimado en ganancias: $", round(total_ganancias, 2))
+def mostrar_resumen_general(inventario):
+    """Recorre el arreglo global de productos para generar el reporte consolidado."""
+    total_ventas_global = 0.0
+    total_ganancias_global = 0.0
+    
+    print("\n" + "=" * 50)
+    print("       RESUMEN GENERAL DEL INVENTARIO (v4.0)")
+    print("=" * 50)
+    
+    if len(inventario) == 0:
+        print("No se registraron prendas en esta sesión.")
+        return
+
+    # Recorrido del arreglo mediante ciclo for
+    print(f"Total de prendas registradas: {len(inventario)}\n")
+    for idx, prenda in enumerate(inventario, start=1):
+        total_ventas_global += prenda['total_venta']
+        total_ganancias_global += prenda['ganancia_neta']
+        
+        # Búsqueda de patrón dentro del texto (cadena)
+        etiqueta_especial = " [EDICIÓN ESPECIAL]" if "ESPECIAL" in prenda['nombre'].upper() else ""
+        print(f"{idx}. {prenda['nombre']} ({prenda['talla']}) {etiqueta_especial}")
+        print(f"   Ventas: ${round(prenda['total_venta'], 2)} | Ganancia: ${round(prenda['ganancia_neta'], 2)}")
+    
+    print("-" * 50)
+    print(f"Total global estimado en ventas:   ${round(total_ventas_global, 2)}")
+    print(f"Total global estimado en ganancias: ${round(total_ganancias_global, 2)}")
+    print("==================================================")
     print("¡Programa finalizado con éxito!")
 
 
 # 4. FUNCIÓN PRINCIPAL (FLUJO DEL PROGRAMA)
 def main():
-    total_ventas_acumulado = 0.0
-    total_ganancias_acumulado = 0.0
+    # Arreglo/Lista para guardar todas las prendas registradas
+    inventario = []
     continuar = "si"
 
-    while continuar.lower() == "si":
+    while continuar.lower().strip() == "si":
         print("\n--- REGISTRO DE NUEVA PRENDA ---")
-        nombre_prenda = input("Ingresa el nombre de la prenda: ")
-        talla = input("Ingresa la talla (S/M/L/XL): ").upper()
-        cantidad = int(input("Ingresa la cantidad comprada: "))
+        nombre_prenda = input("Ingresa el nombre de la prenda: ").strip()
+        talla = input("Ingresa la talla (S/M/L/XL): ").upper().strip()
+        
+        # Validación básica de entrada numérica
+        try:
+            cantidad = int(input("Ingresa la cantidad comprada: "))
+        except ValueError:
+            print("Error: Ingresa un número entero válido para la cantidad.")
+            continue
 
         # Procesamiento mediante funciones
         precio_ajustado = calcular_precio_ajustado(talla, PRECIO_UNITARIO)
@@ -75,20 +112,26 @@ def main():
             cantidad, precio_ajustado, COSTO_UNITARIO
         )
 
-        # Acumular totales
-        total_ventas_acumulado += total_venta
-        total_ganancias_acumulado += ganancia_neta
+        # Creación de estructura del elemento y adición al arreglo
+        prenda_actual = {
+            "nombre": nombre_prenda,
+            "talla": talla,
+            "cantidad": cantidad,
+            "precio_ajustado": precio_ajustado,
+            "total_venta": total_venta,
+            "costo_total": costo_total,
+            "ganancia_neta": ganancia_neta
+        }
+        
+        inventario.append(prenda_actual)
 
-        # Mostrar resultados de la prenda
-        mostrar_resumen_prenda(
-            nombre_prenda, talla, cantidad, precio_ajustado,
-            total_venta, costo_total, ganancia_neta
-        )
+        # Mostrar resultados individuales
+        mostrar_resumen_prenda(prenda_actual)
 
         continuar = input("\n¿Deseas registrar otra prenda? (si/no): ")
 
-    # Mostrar reporte final
-    mostrar_resumen_general(total_ventas_acumulado, total_ganancias_acumulado)
+    # Mostrar reporte final recorriendo la lista
+    mostrar_resumen_general(inventario)
 
 
 # Ejecución del programa
